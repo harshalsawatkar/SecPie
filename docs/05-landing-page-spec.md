@@ -21,11 +21,11 @@
    - Callout: *"Migrating from Sourcegraph Cody (EOL Jan 2027) or Continue? Import your `.continue` & `.cursor` rules in 60 seconds."*
    - Nav links: `Architecture` · `Security & CI` · `Specialized Agents` · `Model Profiles` · `Roadmap` · CTA: `Book 60-Day Pilot`.
 2. **Hero Section (Split Layout):**
-   - **Badge:** `100% AIR-GAPPED · ZERO EGRESS · APACHE-2.0 MODEL STACK`
+   - **Badge:** `100% AIR-GAPPED · ZERO EGRESS · VS CODE · JETBRAINS · ZED (ACP/MCP)`
    - **H1:** *"The Air-Gapped AI Code Platform Built for Regulated Engineering."*
-   - **Subhead:** *"Keep 100% of your source code, embeddings, and prompts inside your own infrastructure. Enforce PCI-DSS 4.0, HIPAA, DORA, and clean architecture identically inside a fast local editor and across your CI/CD pipelines."*
+   - **Subhead:** *"Keep 100% of source code, embeddings, and prompts inside your perimeter. Works inside developers' existing IDEs (VS Code, JetBrains, Zed) while enforcing PCI-DSS 4.0, HIPAA, AI-origin provenance, and clean architecture identically across IDE and CI/CD."*
    - **Primary CTA:** `Request Design-Partner Pilot` · **Secondary CTA:** `Inspect Architecture & GPU Sizing`.
-   - **Hero Interactive Visual:** Live dual-pane **Zed IDE + CI Gate** card showing an agent patch caught in real time for a PCI/SQLi violation + slopsquatted npm package before merge.
+   - **Hero Interactive Visual:** Live dual-pane **IDE + CI Gate** card showing an agent patch caught in real time for a PCI/SQLi violation + slopsquatted npm package + AI-origin provenance tag before merge.
 3. **The Regulated Reality (Quantified Proof Strip):**
    - 4 cited industry anchors:
      - **45%** of AI-generated code introduces OWASP Top-10 flaws *(Veracode 2025)*.
@@ -33,9 +33,9 @@
      - **80%** of developers bypass AI bans anyway *(Snyk)*.
      - **0 bytes** leave your perimeter with SecPie.
 4. **Dual-Model Sovereignty & Interactive GPU Sizing Calculator:**
-   - Toggle between **Profile A: Default Efficiency** (`Qwen3-Coder-Next` / `Qwen3.6-35B-A3B`) and **Profile B: Non-Chinese Compliance** (`Devstral Small 2` / `gpt-oss-120b`), plus team-size selector (`25` / `50` / `150` devs) updating exact GPU hardware, VRAM strategy (FP8 KV + Prefix Caching), and compliance notes.
-5. **Unified Security & Architecture Guardrails (IDE + 4 CI Platforms):**
-   - Interactive compliance tabs (`PCI-DSS 4.0`, `HIPAA §164`, `RBI / DORA`, `Backdoor & Slopsquatting`, `Modularization`) showing the deterministic rule + vLLM triage explanation + CI gate badges for **GitHub/GHES, GitLab SM, Bitbucket DC, and Jenkins**.
+   - Toggle between **Profile A: Default Efficiency** (`Qwen3.6-35B-A3B` / `Qwen3-Coder-Next`) and **Profile B: Non-Chinese Compliance** (`Devstral Small 2` / `gpt-oss-120b`), plus team-size selector (`25` / `50` / `150` devs) updating exact GPU hardware (starting from 1× L40S/H100), VRAM strategy (FP8 KV + Prefix Caching), and compliance notes.
+5. **Unified Security, Provenance & Architecture Guardrails (IDE + CI):**
+   - Interactive compliance tabs (`PCI-DSS 4.0`, `HIPAA §164`, `AI Provenance & PHI Scrubber`, `Backdoor & Slopsquatting`, `Modularization`) showing deterministic rules + vLLM triage + P0 CI gate badges for **GitHub/GHES and GitLab SM** (with **Bitbucket DC & Jenkins** marked Phase 2).
 6. **4 Declarative Specialized Agents:**
    - Interactive selector for `Frontend Expert`, `UI/UX Agent`, `Backend Expert`, and `Architecture Agent`, displaying scoped MCP tools, retrieval boundaries, and live YAML config.
 7. **Competitor Comparison Snapshot:**

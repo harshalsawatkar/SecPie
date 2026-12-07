@@ -10,27 +10,26 @@
 
 ```mermaid
 flowchart TB
-    subgraph Client["Developer Machine (GPL-3.0 Client Boundary)"]
-        Zed["SecPie Editor (Forked Zed - Rust/GPUI)"]
-        ACP["ACP + MCP Client (Apache-2.0)"]
-        Zed <--> ACP
+    subgraph Client["Developer Machine (Existing IDEs — Zero Fork in P0)"]
+        VSC["Thin VS Code Extension (TS/JS)"]
+        JB["JetBrains IDEs (Native ACP)"]
+        Zed["Stock Zed (Optional ACP)"]
     end
 
-    subgraph CI["Enterprise CI/CD Gate (secpie-ci Container)"]
-        GH["GitHub / GHES"]
-        GL["GitLab Self-Managed"]
-        BB["Bitbucket Data Center"]
-        JK["Jenkins"]
+    subgraph CI["CI/CD Gate (secpie-ci Container)"]
+        GH["GitHub / GHES (P0)"]
+        GL["GitLab Self-Managed (P0)"]
+        BB["Bitbucket DC / Jenkins (Phase 2)"]
     end
 
     subgraph Core["SecPie Core Server (Proprietary — Customer On-Prem / VPC)"]
-        GW["API & Policy Gateway\n(SSO/SAML/OIDC, RBAC, DLP/PHI Redaction, Audit Log)"]
-        Agents["Declarative Agent Runtime\n(Frontend | UI/UX | Backend | Architecture)"]
-        SecEngine["Deterministic Security & Architecture Engine\n(Opengrep + SecPie Rules | Gitleaks | OSV-Scanner | Slopsquat & Backdoor Check)"]
-        Triage["LLM Triage & Compliance Mapper\n(PCI-DSS 4.0 | HIPAA | RBI/DORA | SOC 2)"]
+        GW["API & Policy Gateway\n(SSO/OIDC, RBAC, Pre-Flight PHI/Secret Scrubber, AI-Origin Provenance, Audit Log)"]
+        Agents["Declarative Agent Runtime (~500 LOC)\n(Frontend | UI/UX | Backend | Architecture)"]
+        SecEngine["Deterministic Security & Architecture Engine\n(Opengrep + SecPie Packs | Gitleaks | OSV-Scanner | Slopsquat & Backdoor Check)"]
+        Triage["LLM Triage & Compliance Mapper\n(PCI-DSS 4.0 | HIPAA §164 | OWASP | Modularization)"]
         Ctx["Shared Context Indexer\n(Tree-sitter cAST + Qwen3-Embedding)"]
-        DB[("PostgreSQL + pgvector\n(Embeddings, ADRs, Findings, Overrides, Audit)")]
-        vLLM["vLLM Inference Cluster\n(Prefix Caching + FP8 KV Cache + Speculative Decoding)\nProfile A: Qwen3-Coder-Next / 3.6-35B-A3B\nProfile B: Devstral Small 2 / gpt-oss-120b"]
+        DB[("PostgreSQL + pgvector\n(Embeddings, ADRs, Provenance Tags, Findings, Audit)")]
+        vLLM["vLLM Inference Cluster\n(Prefix Caching + FP8 KV Cache + Speculative Decoding)\nProfile A: Qwen3.6-35B-A3B / Coder-Next\nProfile B: Devstral Small 2 / gpt-oss-120b"]
 
         GW --> Agents
         GW --> SecEngine
@@ -42,24 +41,27 @@ flowchart TB
         Ctx <--> DB
     end
 
-    ACP <-->|"mTLS / Internal LAN"| GW
-    GH & GL & BB & JK -->|"SARIF + Status / Gate"| GW
+    VSC & JB & Zed <-->|"ACP (Apache-2.0) + MCP"| GW
+    GH & GL & BB -->|"SARIF + Provenance + Gate"| GW
 ```
 
 ---
 
 ## 2. Architecture Decision Records
 
-### ADR-01: Branded Zed Fork + ACP/MCP Protocol Boundary
-- **Decision:** Fork `zed-industries/zed` (`GPL-3.0-or-later`) as the branded SecPie Local Code Editor, communicating strictly over **Agent Client Protocol (ACP, `Apache-2.0`)** and **Model Context Protocol (MCP, Linux Foundation AAIF)** with a separate, proprietary **SecPie Core Server**.
+### ADR-01: Existing-IDE ACP/MCP Client Strategy (Deferring Zed Fork to Phase 2)
+- **Decision:** Keep all SecPie intelligence, agents, context, and security gating inside the proprietary **SecPie Core Server**, and attach to developers' **existing IDEs in P0** via **Agent Client Protocol (ACP, `Apache-2.0`)** + **Model Context Protocol (MCP, Linux Foundation AAIF)**:
+  1. **Thin VS Code Extension** (`TypeScript/JS`, webview + diagnostics gutter, zero business logic).
+  2. **Native JetBrains ACP integration** (IntelliJ, WebStorm, PyCharm, GoLand).
+  3. **Optional unforked stock Zed** via ACP for teams that want a native Rust editor.
+- **Why We Pivoted Away from a P0 Zed Fork:**
+  - *Pilot Adoption & VDI Risk:* Regulated fintech/healthcare teams run **Citrix/GPU-less VDIs** where GPUI struggles, and devs resist switching away from VS Code/IntelliJ during a 60-day pilot.
+  - *Engineering Velocity:* Avoiding a `GPL-3.0` Rust/GPUI fork in P0 cuts ~4–6 weeks of client maintenance and eliminates GPL binary distribution complexity during initial pilots.
+  - *Phase 2 Option:* Because ACP + MCP decouple client and server cleanly, we can still ship an optional branded Zed distro (`GPL-3.0`) in Phase 2 with zero backend changes.
 - **Alternatives Rejected:**
   - *Continue (`continue.dev`):* Archived read-only in Jun 2026 after Cursor acqui-hire.
   - *Roo Code / Void:* Both shut down/archived in May–Jun 2026.
   - *Full VS Code fork:* High monthly rebase burden and heavy Electron footprint.
-- **License & IP Boundary Rules:**
-  1. All modifications inside the Zed fork repository remain `GPL-3.0-or-later` and cleanly publishable if requested by enterprise legal teams.
-  2. Zero proprietary IP (compliance rule packs, LLM triage logic, ADR governance, RBAC/SSO policies, multi-repo vector indexing, agent orchestration) lives inside the Zed binary. Everything runs in **SecPie Core Server** across process/network boundaries via ACP + MCP.
-- **Known Risk & Escape Hatch:** GPUI (Zed's GPU-rendered UI) can hit friction in GPU-less enterprise Citrix/VDI environments, and some bank developers resist leaving VS Code or JetBrains. Because ACP is supported natively by JetBrains and VS Code adapters exist, **the exact same SecPie Core Server can attach to JetBrains or VS Code post-MVP with zero backend rewrite.**
 
 ---
 
@@ -115,23 +117,22 @@ flowchart TB
 
 ---
 
-### ADR-06: Multi-Platform Air-Gapped CI/CD Gate (`secpie-ci`)
-- **Decision:** Package a single air-gapped CLI/Docker runner (`secpie-ci`) with thin native integrations for all 4 MVP target platforms:
-  1. **GitHub / GitHub Enterprise Server (GHES):** GitHub Action + SARIF upload + PR check runs & inline diff annotations.
-  2. **GitLab Self-Managed:** GitLab CI template + Code Quality / SAST JSON report + MR discussion notes & merge-gate exit codes.
-  3. **Bitbucket Data Center:** Jenkins/runner webhook + Bitbucket Code Insights REST annotations + merge check integration.
-  4. **Jenkins:** Declarative Pipeline shared library (`secpieGate()`) + JUnit/SARIF archival + configurable build fail/warn thresholds.
+### ADR-06: Phased Air-Gapped CI/CD Gate (`secpie-ci`)
+- **Decision:** Package a single air-gapped CLI/Docker runner (`secpie-ci`) outputting **SARIF 2.1.0** + **AI-Origin Provenance summaries**, prioritizing the two dominant Fintech/Healthtech platforms in P0 and staging legacy enterprise CI for Phase 2:
+  1. **P0 — GitHub / GitHub Enterprise Server (GHES):** GitHub Action + SARIF upload + PR check runs & inline diff annotations.
+  2. **P0 — GitLab Self-Managed:** GitLab CI template + Code Quality / SAST JSON report + MR discussion notes & merge-gate exit codes.
+  3. **Phase 2 — Bitbucket Data Center & Jenkins:** Bitbucket Code Insights REST annotations + Jenkins Declarative Pipeline shared library (`secpieGate()`).
 
 ---
 
-## 3. Pilot Hardware Sizing Estimates (~50 Developers)
+## 3. Pilot Hardware Sizing Estimates (Single-GPU Start → 50-Dev Scale)
 
-*Assumptions: 50 developers ≈ 10–20 concurrent agent/chat streams at peak, 16K–64K average context with high prefix sharing, plus bursty FIM autocomplete and CI triage.*
+*Assumptions: 25–50 developers ≈ 6–20 concurrent agent/chat streams at peak, 16K–64K average context with high prefix sharing, plus bursty FIM autocomplete and CI triage. P0 defaults to single-GPU-capable 24B–35B models to eliminate hardware procurement delays during pilots.*
 
 | Tier | GPU Hardware | Model Allocation (vLLM) | Expected Capacity (Est.) |
 |---|---|---|---|
-| **Minimum Viable (Pilot)** | **2× 48 GB** (L40S or RTX 6000 Ada) *or* **1× H100 80 GB** | `Qwen3.6-35B-A3B` FP8 (or `Devstral Small 2` FP8) + `Qwen3-Coder-30B-A3B` INT4 + `Qwen3-Embedding-0.6B` | ~10 concurrent long-context agents + autocomplete |
-| **Recommended 50-Dev Pilot** | **2× H100 80 GB / H200** (or 2× RTX PRO 6000 96 GB) + **1× L40S 48 GB** | `Qwen3-Coder-Next` FP8 (TP=2, FP8 KV cache) on primary GPUs; FIM + embeddings + CI triage on L40S | ~20+ concurrent 64K agent sessions |
-| **High-Availability / Production** | **4× H100 80 GB** (2 replicas of 2×) + **1× L40S** | Active-active failover + A/B routing between Profile A & Profile B | 50–100+ devs with HA & zero-downtime upgrades |
+| **P0 Minimum Pilot (25–35 Devs)** | **1× L40S 48 GB** *or* **1× H100 80 GB** | `Qwen3.6-35B-A3B` FP8 (Profile A) *or* `Devstral Small 2` 24B FP8 (Profile B) + `Qwen3-Embedding-0.6B` | ~6–10 concurrent 64K agent streams + autocomplete |
+| **Recommended 50-Dev Pilot** | **1× H100 80 GB + 1× L40S 48 GB** *(or 2× 48 GB L40S)* | Agent/Reasoning (`Qwen3.6-35B-A3B` or `gpt-oss-120b` MXFP4) on H100; FIM (`Qwen3-Coder-30B-A3B` INT4) + embeddings + CI triage on L40S | ~15–20 concurrent 64K sessions |
+| **Scale-Up / Tier-1 Bank HA (50–150+ Devs)** | **2×–4× H100/H200 80 GB + 1× L40S** | `Qwen3-Coder-Next` 80B/3B FP8 (TP=2) active-active failover + A/B routing between Profile A & Profile B | 20–50+ concurrent 64K sessions with HA |
 
 **Host Compute & Storage:** 32+ CPU cores, 128 GB system RAM, 2 TB NVMe SSD (for Postgres + `pgvector`, model weights cache, and offline OSV/package mirrors).
